@@ -1,5 +1,5 @@
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { FeedWidgetProps, RssItem } from "@/types";
 import { useFeed } from "@/services/rssService";
 import { addToSearchIndex } from "@/services/searchService";
