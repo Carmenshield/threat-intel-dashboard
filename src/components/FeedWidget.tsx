@@ -66,17 +66,19 @@ export const FeedWidget: React.FC<FeedWidgetProps> = ({
           </div>
           
           <div className="flex items-center gap-1">
-            <Dialog>
+            <Dialog open={configOpen} onOpenChange={setConfigOpen}>
               <DialogTrigger asChild>
                 <button className="p-1 rounded-md hover:bg-gray-700 transition-colors" title="Configure feed">
                   <Settings className="w-4 h-4 text-gray-400" />
                 </button>
               </DialogTrigger>
-              <FeedConfigDialog 
-                feedUrl={feedUrl} 
-                title={title} 
+              <FeedConfigDialog
+                key={configOpen ? "open" : "closed"}
+                feedUrl={feedUrl}
+                title={title}
                 description={description}
                 onSave={onConfigChange}
+                onClose={() => setConfigOpen(false)}
               />
             </Dialog>
             
