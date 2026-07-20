@@ -63,6 +63,7 @@ const FeedConfigDialog: React.FC<FeedConfigProps> = ({
     if (result === false) return;
 
     toast.success(isNewFeed ? "New feed added" : "Feed configuration updated");
+    onClose?.();
   };
 
   return (
