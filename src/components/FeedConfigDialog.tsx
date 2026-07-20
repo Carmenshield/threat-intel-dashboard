@@ -12,6 +12,7 @@ interface FeedConfigProps {
   title: string;
   description?: string;
   onSave: (config: { feedUrl: string; title: string; description?: string }) => boolean | void;
+  onClose?: () => void;
 }
 
 const FeedConfigDialog: React.FC<FeedConfigProps> = ({
@@ -19,6 +20,7 @@ const FeedConfigDialog: React.FC<FeedConfigProps> = ({
   title,
   description,
   onSave,
+  onClose,
 }) => {
   const [newFeedUrl, setNewFeedUrl] = useState(feedUrl);
   const [newTitle, setNewTitle] = useState(title);
@@ -61,6 +63,7 @@ const FeedConfigDialog: React.FC<FeedConfigProps> = ({
     if (result === false) return;
 
     toast.success(isNewFeed ? "New feed added" : "Feed configuration updated");
+    onClose?.();
   };
 
   return (

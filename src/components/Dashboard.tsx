@@ -137,18 +137,42 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
       isUserAdded: true
     }]);
 
-    const updatedLayouts = { ...layouts };
-    const newLayoutItem = {
-      i: `feed-${newFeedIndex}`,
-      w: 4,
-      h: 2,
-      minW: 2,
-      minH: 1
+    // Find the next available slot in a grid to avoid always dropping in bottom-left.
+    const findNextSlot = (items: Array<{ x: number; y: number; w: number; h: number }>, cols: number, w: number, h: number) => {
+      const occupied = new Set<string>();
+      let maxY = 0;
+      items.forEach(it => {
+        for (let dx = 0; dx < it.w; dx++) {
+          for (let dy = 0; dy < it.h; dy++) {
+            occupied.add(`${it.x + dx},${it.y + dy}`);
+          }
+        }
+        maxY = Math.max(maxY, it.y + it.h);
+      });
+      for (let y = 0; y <= maxY; y++) {
+        for (let x = 0; x <= cols - w; x++) {
+          let fits = true;
+          for (let dx = 0; dx < w && fits; dx++) {
+            for (let dy = 0; dy < h && fits; dy++) {
+              if (occupied.has(`${x + dx},${y + dy}`)) fits = false;
+            }
+          }
+          if (fits) return { x, y };
+        }
+      }
+      return { x: 0, y: maxY };
     };
 
-    updatedLayouts.lg = [...updatedLayouts.lg, { ...newLayoutItem, x: 0, y: Infinity }];
-    updatedLayouts.md = [...updatedLayouts.md, { ...newLayoutItem, x: 0, y: Infinity, w: 3 }];
-    updatedLayouts.sm = [...updatedLayouts.sm, { ...newLayoutItem, x: 0, y: Infinity, w: 6 }];
+    const updatedLayouts = { ...layouts };
+    const newLayoutItem = { i: `feed-${newFeedIndex}`, minW: 2, minH: 1 };
+
+    const lgSlot = findNextSlot(updatedLayouts.lg, 12, 4, 2);
+    const mdSlot = findNextSlot(updatedLayouts.md, 9, 3, 2);
+    const smSlot = findNextSlot(updatedLayouts.sm, 12, 6, 2);
+
+    updatedLayouts.lg = [...updatedLayouts.lg, { ...newLayoutItem, w: 4, h: 2, ...lgSlot }];
+    updatedLayouts.md = [...updatedLayouts.md, { ...newLayoutItem, w: 3, h: 2, ...mdSlot }];
+    updatedLayouts.sm = [...updatedLayouts.sm, { ...newLayoutItem, w: 6, h: 2, ...smSlot }];
 
     setLayouts(updatedLayouts);
     setAddFeedOpen(false);
