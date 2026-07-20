@@ -52,11 +52,13 @@ const FeedConfigDialog: React.FC<FeedConfigProps> = ({
       return;
     }
 
-    onSave({
+    const result = onSave({
       feedUrl: trimmedUrl,
       title: safeTitle,
       description: safeDescription || undefined,
     });
+
+    if (result === false) return;
 
     toast.success(isNewFeed ? "New feed added" : "Feed configuration updated");
   };
