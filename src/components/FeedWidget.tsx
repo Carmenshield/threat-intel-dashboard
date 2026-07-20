@@ -19,6 +19,7 @@ export const FeedWidget: React.FC<FeedWidgetProps> = ({
   onDelete,
   onLoadingChange,
 }) => {
+  const [configOpen, setConfigOpen] = useState(false);
   const feed = useFeed(feedUrl, title, description);
   
   // Notify parent of loading state changes
