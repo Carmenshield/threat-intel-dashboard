@@ -34,30 +34,18 @@ function isBlockedIp(ip: string): boolean {
   return false
 }
 
-async function isHostnameSafe(hostname: string): Promise<boolean> {
-  const h = hostname.toLowerCase()
+function isHostnameSafe(hostname: string): boolean {
+  const h = hostname.toLowerCase().replace(/^\[|\]$/g, '')
   if (!h || h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.internal') || h.endsWith('.local')) {
     return false
   }
-  // If it's already a literal IP, check directly
-  const isIpLiteral = /^[\d.]+$/.test(h) || h.includes(':')
+  // If it's a literal IP, check directly. DNS resolution isn't available in
+  // the edge runtime, so for hostnames we rely on the denylist above.
+  const isIpLiteral = /^\d{1,3}(\.\d{1,3}){3}$/.test(h) || h.includes(':')
   if (isIpLiteral) {
-    return !isBlockedIp(h.replace(/^\[|\]$/g, ''))
+    return !isBlockedIp(h)
   }
-  try {
-    const records = await Promise.allSettled([
-      Deno.resolveDns(hostname, 'A'),
-      Deno.resolveDns(hostname, 'AAAA'),
-    ])
-    const ips: string[] = []
-    for (const r of records) {
-      if (r.status === 'fulfilled') ips.push(...r.value)
-    }
-    if (ips.length === 0) return false
-    return ips.every((ip) => !isBlockedIp(ip))
-  } catch {
-    return false
-  }
+  return true
 }
 
 async function validateUrl(raw: string): Promise<{ ok: true; url: URL } | { ok: false; error: string; status: number }> {
