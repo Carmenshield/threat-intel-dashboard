@@ -31,6 +31,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
   });
   
   const [feedLoadingStates, setFeedLoadingStates] = useState<Record<number, boolean>>({});
+  const [addFeedOpen, setAddFeedOpen] = useState(false);
   
   // Define the initial layout for different screen sizes
   const [layouts, setLayouts] = useState(() => {
