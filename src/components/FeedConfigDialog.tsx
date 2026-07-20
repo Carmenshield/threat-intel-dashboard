@@ -20,6 +20,7 @@ const FeedConfigDialog: React.FC<FeedConfigProps> = ({
   title,
   description,
   onSave,
+  onClose,
 }) => {
   const [newFeedUrl, setNewFeedUrl] = useState(feedUrl);
   const [newTitle, setNewTitle] = useState(title);
