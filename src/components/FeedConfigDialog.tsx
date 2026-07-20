@@ -12,6 +12,7 @@ interface FeedConfigProps {
   title: string;
   description?: string;
   onSave: (config: { feedUrl: string; title: string; description?: string }) => boolean | void;
+  onClose?: () => void;
 }
 
 const FeedConfigDialog: React.FC<FeedConfigProps> = ({
