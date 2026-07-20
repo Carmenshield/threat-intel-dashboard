@@ -41,13 +41,13 @@ const Index = () => {
           </div>
         </header>
         
-        <div className="container mx-auto px-4 py-4">
+        <div className="w-full px-4 py-4">
           <Watchlist ref={watchlistRef} onKeywordClick={handleWatchlistKeywordClick} />
         </div>
         
         <TickerTape onLoadComplete={handleTickerTapeLoadComplete} />
         
-        <main className="container mx-auto py-6 px-4">
+        <main className="w-full py-6 px-4">
           <Dashboard />
         </main>
         
