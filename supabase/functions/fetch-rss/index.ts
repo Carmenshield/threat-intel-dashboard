@@ -58,8 +58,7 @@ async function validateUrl(raw: string): Promise<{ ok: true; url: URL } | { ok: 
   if (!['http:', 'https:'].includes(parsed.protocol)) {
     return { ok: false, error: 'Only HTTP/HTTPS URLs are allowed', status: 400 }
   }
-  const safe = await isHostnameSafe(parsed.hostname)
-  if (!safe) {
+  if (!isHostnameSafe(parsed.hostname)) {
     return { ok: false, error: 'URL host is not allowed', status: 400 }
   }
   return { ok: true, url: parsed }
