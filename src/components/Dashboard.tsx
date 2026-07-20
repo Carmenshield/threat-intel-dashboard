@@ -31,6 +31,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
   });
   
   const [feedLoadingStates, setFeedLoadingStates] = useState<Record<number, boolean>>({});
+  const [addFeedOpen, setAddFeedOpen] = useState(false);
   
   // Define the initial layout for different screen sizes
   const [layouts, setLayouts] = useState(() => {
@@ -117,21 +118,26 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
   };
 
   // Handle adding a new feed
-  const handleAddFeed = (config: { feedUrl: string; title: string; description?: string }) => {
+  const handleAddFeed = (config: { feedUrl: string; title: string; description?: string }): boolean => {
+    const normalizedUrl = config.feedUrl.trim().toLowerCase().replace(/\/+$/, "");
+    const isDuplicate = feeds.some(
+      f => f.url.trim().toLowerCase().replace(/\/+$/, "") === normalizedUrl
+    );
+    if (isDuplicate) {
+      toast.error("This feed URL already exists");
+      return false;
+    }
+
     const newFeedIndex = feeds.length;
-    
-    // Add the new feed to the feeds array (mark as user-added)
+
     setFeeds([...feeds, {
       title: config.title,
       url: config.feedUrl,
       description: config.description,
       isUserAdded: true
     }]);
-    
-    // Add layout items for the new feed
+
     const updatedLayouts = { ...layouts };
-    
-    // Default positions for new widgets
     const newLayoutItem = {
       i: `feed-${newFeedIndex}`,
       w: 4,
@@ -139,14 +145,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
       minW: 2,
       minH: 1
     };
-    
-    // Add the new item to each breakpoint layout with different positions
+
     updatedLayouts.lg = [...updatedLayouts.lg, { ...newLayoutItem, x: 0, y: Infinity }];
     updatedLayouts.md = [...updatedLayouts.md, { ...newLayoutItem, x: 0, y: Infinity, w: 3 }];
     updatedLayouts.sm = [...updatedLayouts.sm, { ...newLayoutItem, x: 0, y: Infinity, w: 6 }];
-    
+
     setLayouts(updatedLayouts);
-    toast.success(`Added new feed: ${config.title}`);
+    setAddFeedOpen(false);
+    return true;
   };
 
   // Handle layout changes and save to localStorage
@@ -172,13 +178,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
             All feeds loaded ({totalCount})
           </div>
         )}
-        <Dialog>
+        <Dialog open={addFeedOpen} onOpenChange={setAddFeedOpen}>
           <DialogTrigger asChild>
             <Button className="bg-cyber-highlight hover:bg-cyber-highlight/90 ml-auto">
               <Plus className="mr-1" /> Add New Feed
             </Button>
           </DialogTrigger>
-          <FeedConfigDialog 
+          <FeedConfigDialog
+            key={addFeedOpen ? "open" : "closed"}
             feedUrl=""
             title=""
             description=""
