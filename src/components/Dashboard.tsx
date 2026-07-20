@@ -178,13 +178,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
             All feeds loaded ({totalCount})
           </div>
         )}
-        <Dialog>
+        <Dialog open={addFeedOpen} onOpenChange={setAddFeedOpen}>
           <DialogTrigger asChild>
             <Button className="bg-cyber-highlight hover:bg-cyber-highlight/90 ml-auto">
               <Plus className="mr-1" /> Add New Feed
             </Button>
           </DialogTrigger>
-          <FeedConfigDialog 
+          <FeedConfigDialog
+            key={addFeedOpen ? "open" : "closed"}
             feedUrl=""
             title=""
             description=""
