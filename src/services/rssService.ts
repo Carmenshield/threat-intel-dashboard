@@ -32,34 +32,68 @@ export const fetchRssFeed = async (feedUrl: string): Promise<RssItem[]> => {
     throw new Error("Failed to parse XML content");
   }
 
-  const items = Array.from(xmlDoc.querySelectorAll("item")).map(item => {
-    const rawTitle = item.querySelector("title")?.textContent || "";
-    const rawLink = item.querySelector("link")?.textContent || "";
-    const rawPubDate = item.querySelector("pubDate")?.textContent || "";
-    const rawCreator = item.querySelector("dc\\:creator")?.textContent || 
-                      item.querySelector("creator")?.textContent || "";
-    const rawContentSnippet = item.querySelector("description")?.textContent || "";
-    
+  // Detect feed type: RSS uses <item>, Atom uses <entry>
+  const rssItems = Array.from(xmlDoc.querySelectorAll("item"));
+  const atomEntries = Array.from(xmlDoc.querySelectorAll("entry"));
+  const isAtom = atomEntries.length > 0 && rssItems.length === 0;
+
+  const extractAtomLink = (entry: Element): string => {
+    const links = Array.from(entry.querySelectorAll("link"));
+    if (links.length === 0) return "";
+    // Prefer rel="alternate" or no rel attribute, and type="text/html" when present
+    const alternate = links.find(l => {
+      const rel = l.getAttribute("rel");
+      return !rel || rel === "alternate";
+    }) || links[0];
+    return alternate.getAttribute("href") || alternate.textContent || "";
+  };
+
+  const source = new URL(feedUrl).hostname;
+
+  const items = (isAtom ? atomEntries : rssItems).map(node => {
+    let rawTitle = "";
+    let rawLink = "";
+    let rawPubDate = "";
+    let rawCreator = "";
+    let rawContentSnippet = "";
+
+    if (isAtom) {
+      rawTitle = node.querySelector("title")?.textContent || "";
+      rawLink = extractAtomLink(node);
+      rawPubDate = node.querySelector("updated")?.textContent ||
+                   node.querySelector("published")?.textContent || "";
+      rawCreator = node.querySelector("author > name")?.textContent || "";
+      rawContentSnippet = node.querySelector("summary")?.textContent ||
+                          node.querySelector("content")?.textContent || "";
+    } else {
+      rawTitle = node.querySelector("title")?.textContent || "";
+      rawLink = node.querySelector("link")?.textContent || "";
+      rawPubDate = node.querySelector("pubDate")?.textContent || "";
+      rawCreator = node.querySelector("dc\\:creator")?.textContent ||
+                   node.querySelector("creator")?.textContent || "";
+      rawContentSnippet = node.querySelector("description")?.textContent || "";
+    }
+
     const title = sanitizeText(rawTitle);
     const link = rawLink.trim();
     const pubDate = rawPubDate.trim();
     const creator = sanitizeText(rawCreator);
     const contentSnippet = sanitizeText(rawContentSnippet);
-    
+
     const isLinkSafe = isUrlSafe(link);
-    
+
     return {
       title,
       link: isLinkSafe ? link : "#",
       pubDate,
       creator,
       contentSnippet,
-      source: new URL(feedUrl).hostname,
+      source,
       isLinkSafe
     };
   });
-  
-  console.log(`Successfully fetched ${items.length} items from ${feedUrl}`);
+
+  console.log(`Successfully fetched ${items.length} ${isAtom ? "Atom" : "RSS"} items from ${feedUrl}`);
   return items;
 };
 
