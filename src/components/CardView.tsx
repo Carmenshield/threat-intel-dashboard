@@ -4,6 +4,7 @@ import { RssItem } from "@/types";
 import { Card } from "@/components/ui/card";
 import SkeletonNews from "@/components/SkeletonNews";
 import { createSafeLink } from "@/utils/security";
+import { useOgImage } from "@/services/ogImageService";
 
 interface FeedConfig {
   title: string;
@@ -36,6 +37,75 @@ const timeAgo = (dateString?: string) => {
   const hours = Math.floor(mins / 60);
   if (hours < 24) return `${hours}h ago`;
   return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(d);
+};
+
+const NewsCard: React.FC<{ item: RssItem }> = ({ item }) => {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = React.useState(false);
+
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el || visible) return;
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries.some(e => e.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "300px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visible]);
+
+  const needsLookup = !item.imageUrl;
+  const ogImage = useOgImage(needsLookup ? item.link : undefined, visible && needsLookup);
+  const [imageFailed, setImageFailed] = React.useState(false);
+  const image = imageFailed ? undefined : item.imageUrl || ogImage || undefined;
+
+  const safeLink = createSafeLink(item.link, item.title);
+  const initial = (item.feedTitle || item.source || "?").charAt(0).toUpperCase();
+
+  const content = (
+    <Card className="h-full flex flex-col bg-cyber-card border-cyber-accent/30 overflow-hidden transition-colors hover:border-cyber-highlight/60">
+      <div className="p-4 flex-1 flex flex-col">
+        <div className="flex items-center gap-2 mb-3">
+          <div className="w-8 h-8 rounded-full bg-cyber-accent/30 text-cyber-highlight flex items-center justify-center text-xs font-bold shrink-0">
+            {initial}
+          </div>
+          <span className="text-xs text-gray-400 truncate">{item.feedTitle || item.source}</span>
+        </div>
+        <h3 className="font-semibold text-base text-white leading-snug line-clamp-3">{item.title}</h3>
+        <div className="text-xs text-gray-500 mt-2">{timeAgo(item.pubDate)}</div>
+        {!image && item.contentSnippet && (
+          <p className="text-xs text-gray-400 mt-2 line-clamp-3">{item.contentSnippet}</p>
+        )}
+      </div>
+      {image && (
+        <img
+          src={image}
+          alt={item.title}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className="w-full h-40 object-cover"
+          onError={() => setImageFailed(true)}
+        />
+      )}
+    </Card>
+  );
+
+  return (
+    <div ref={ref} className="h-full">
+      {safeLink.isSafe ? (
+        <a href={safeLink.href} target="_blank" rel="noopener noreferrer" className="block h-full">
+          {content}
+        </a>
+      ) : (
+        content
+      )}
+    </div>
+  );
 };
 
 export const CardView: React.FC<CardViewProps> = ({ feeds }) => {
@@ -73,48 +143,9 @@ export const CardView: React.FC<CardViewProps> = ({ feeds }) => {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-          {allItems.map((item, idx) => {
-            const safeLink = createSafeLink(item.link, item.title);
-            const initial = (item.feedTitle || item.source || "?").charAt(0).toUpperCase();
-            const content = (
-              <Card className="h-full flex flex-col bg-cyber-card border-cyber-accent/30 overflow-hidden transition-colors hover:border-cyber-highlight/60">
-                <div className="p-4 flex-1 flex flex-col">
-                  <div className="flex items-center gap-2 mb-3">
-                    <div className="w-8 h-8 rounded-full bg-cyber-accent/30 text-cyber-highlight flex items-center justify-center text-xs font-bold shrink-0">
-                      {initial}
-                    </div>
-                    <span className="text-xs text-gray-400 truncate">{item.feedTitle || item.source}</span>
-                  </div>
-                  <h3 className="font-semibold text-base text-white leading-snug line-clamp-3">
-                    {item.title}
-                  </h3>
-                  <div className="text-xs text-gray-500 mt-2">{timeAgo(item.pubDate)}</div>
-                  {!item.imageUrl && item.contentSnippet && (
-                    <p className="text-xs text-gray-400 mt-2 line-clamp-3">{item.contentSnippet}</p>
-                  )}
-                </div>
-                {item.imageUrl && (
-                  <img
-                    src={item.imageUrl}
-                    alt={item.title}
-                    loading="lazy"
-                    className="w-full h-40 object-cover"
-                    onError={e => {
-                      (e.currentTarget as HTMLImageElement).style.display = "none";
-                    }}
-                  />
-                )}
-              </Card>
-            );
-
-            return safeLink.isSafe ? (
-              <a key={idx} href={safeLink.href} target="_blank" rel="noopener noreferrer" className="block h-full">
-                {content}
-              </a>
-            ) : (
-              <div key={idx} className="h-full">{content}</div>
-            );
-          })}
+          {allItems.map((item, idx) => (
+            <NewsCard key={`${item.link}-${idx}`} item={item} />
+          ))}
         </div>
       )}
     </div>
@@ -122,3 +153,4 @@ export const CardView: React.FC<CardViewProps> = ({ feeds }) => {
 };
 
 export default CardView;
+
