@@ -50,12 +50,29 @@ export const fetchRssFeed = async (feedUrl: string): Promise<RssItem[]> => {
 
   const source = new URL(feedUrl).hostname;
 
+  const extractImage = (node: Element, html: string): string | undefined => {
+    const attrCandidates = [
+      node.querySelector("enclosure[type^='image']")?.getAttribute("url"),
+      Array.from(node.getElementsByTagName("*")).find(
+        el => el.nodeName.toLowerCase() === "media:content" || el.nodeName.toLowerCase() === "media:thumbnail"
+      )?.getAttribute("url"),
+      node.querySelector("image > url")?.textContent,
+    ];
+    for (const c of attrCandidates) {
+      if (c && isUrlSafe(c.trim())) return c.trim();
+    }
+    const match = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+    if (match && isUrlSafe(match[1])) return match[1];
+    return undefined;
+  };
+
   const items = (isAtom ? atomEntries : rssItems).map(node => {
     let rawTitle = "";
     let rawLink = "";
     let rawPubDate = "";
     let rawCreator = "";
     let rawContentSnippet = "";
+    let rawHtml = "";
 
     if (isAtom) {
       rawTitle = node.querySelector("title")?.textContent || "";
@@ -65,6 +82,7 @@ export const fetchRssFeed = async (feedUrl: string): Promise<RssItem[]> => {
       rawCreator = node.querySelector("author > name")?.textContent || "";
       rawContentSnippet = node.querySelector("summary")?.textContent ||
                           node.querySelector("content")?.textContent || "";
+      rawHtml = (node.querySelector("content")?.textContent || "") + (node.querySelector("summary")?.textContent || "");
     } else {
       rawTitle = node.querySelector("title")?.textContent || "";
       rawLink = node.querySelector("link")?.textContent || "";
@@ -72,6 +90,10 @@ export const fetchRssFeed = async (feedUrl: string): Promise<RssItem[]> => {
       rawCreator = node.querySelector("dc\\:creator")?.textContent ||
                    node.querySelector("creator")?.textContent || "";
       rawContentSnippet = node.querySelector("description")?.textContent || "";
+      const encoded = Array.from(node.getElementsByTagName("*")).find(
+        el => el.nodeName.toLowerCase() === "content:encoded"
+      )?.textContent || "";
+      rawHtml = encoded + rawContentSnippet;
     }
 
     const title = sanitizeText(rawTitle);
@@ -89,7 +111,8 @@ export const fetchRssFeed = async (feedUrl: string): Promise<RssItem[]> => {
       creator,
       contentSnippet,
       source,
-      isLinkSafe
+      isLinkSafe,
+      imageUrl: extractImage(node, rawHtml)
     };
   });
 
