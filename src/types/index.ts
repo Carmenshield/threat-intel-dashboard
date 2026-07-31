@@ -11,6 +11,8 @@ export interface RssItem {
   guid?: string;
   source?: string;
   isLinkSafe?: boolean;
+  imageUrl?: string;
+  feedTitle?: string;
 }
 
 export interface RssFeed {
