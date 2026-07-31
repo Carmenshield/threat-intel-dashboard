@@ -5,10 +5,12 @@ import FeedWidget from "@/components/FeedWidget";
 import { defaultFeeds } from "@/services/rssService";
 import "react-grid-layout/css/styles.css";
 import { toast } from "@/components/ui/sonner";
-import { Plus } from "lucide-react";
+import { Plus, LayoutGrid, Rows3 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import FeedConfigDialog from "@/components/FeedConfigDialog";
+import CardView from "@/components/CardView";
+import { Toggle } from "@/components/ui/toggle";
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
@@ -32,6 +34,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
   
   const [feedLoadingStates, setFeedLoadingStates] = useState<Record<number, boolean>>({});
   const [addFeedOpen, setAddFeedOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"feed" | "card">(
+    () => (localStorage.getItem("dashboard-view-mode") as "feed" | "card") || "feed"
+  );
+
+  useEffect(() => {
+    localStorage.setItem("dashboard-view-mode", viewMode);
+  }, [viewMode]);
   
   // Define the initial layout for different screen sizes
   const [layouts, setLayouts] = useState(() => {
@@ -202,9 +211,19 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
             All feeds loaded ({totalCount})
           </div>
         )}
+        <div className="ml-auto flex items-center gap-2">
+        <Toggle
+          pressed={viewMode === "card"}
+          onPressedChange={pressed => setViewMode(pressed ? "card" : "feed")}
+          aria-label="Toggle card view"
+          title={viewMode === "card" ? "Switch to feed view" : "Switch to card view"}
+          className="border border-cyber-accent/30 data-[state=on]:bg-cyber-accent/30 data-[state=on]:text-cyber-highlight"
+        >
+          {viewMode === "card" ? <Rows3 className="w-4 h-4" /> : <LayoutGrid className="w-4 h-4" />}
+        </Toggle>
         <Dialog open={addFeedOpen} onOpenChange={setAddFeedOpen}>
           <DialogTrigger asChild>
-            <Button className="bg-cyber-highlight hover:bg-cyber-highlight/90 ml-auto">
+            <Button className="bg-cyber-highlight hover:bg-cyber-highlight/90">
               <Plus className="mr-1" /> Add New Feed
             </Button>
           </DialogTrigger>
@@ -216,8 +235,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
             onSave={handleAddFeed}
           />
         </Dialog>
+        </div>
       </div>
       
+      {viewMode === "card" ? (
+        <CardView feeds={feeds.map(f => ({ title: f.title, url: f.url, description: f.description }))} />
+      ) : (
       <ResponsiveGridLayout
         className="layout"
         layouts={layouts}
@@ -247,6 +270,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
           </div>
         ))}
       </ResponsiveGridLayout>
+      )}
     </div>
   );
 };
