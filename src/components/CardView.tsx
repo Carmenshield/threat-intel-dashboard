@@ -4,6 +4,7 @@ import { RssItem } from "@/types";
 import { Card } from "@/components/ui/card";
 import SkeletonNews from "@/components/SkeletonNews";
 import { createSafeLink } from "@/utils/security";
+import { useOgImage } from "@/services/ogImageService";
 
 interface FeedConfig {
   title: string;
