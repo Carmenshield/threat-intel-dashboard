@@ -131,9 +131,14 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   } catch (error) {
-    return new Response(JSON.stringify({ error: 'Failed to fetch feed' }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
+    const name = (error as Error)?.name
+    const isTimeout = name === 'TimeoutError' || name === 'AbortError'
+    return new Response(
+      JSON.stringify({ error: isTimeout ? 'Upstream feed timed out' : 'Failed to fetch feed' }),
+      {
+        status: isTimeout ? 504 : 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      },
+    )
   }
 })
