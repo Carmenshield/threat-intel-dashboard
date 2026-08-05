@@ -24,6 +24,10 @@ export interface RssFeed {
   loading: boolean;
   error: boolean;
   refetch?: () => void;
+  /** Timestamp (ms) of the last successful fetch, if known */
+  lastUpdated?: number;
+  /** True when items come from cache because the live fetch failed */
+  isStale?: boolean;
 }
 
 export interface FeedWidgetProps {
