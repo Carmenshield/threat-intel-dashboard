@@ -9,6 +9,7 @@ import { ExternalLink, AlertCircle, Settings, Trash, Shield, GripVertical, Refre
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import FeedConfigDialog from "@/components/FeedConfigDialog";
 import { createSafeLink, sanitizeText } from "@/utils/security";
+import { formatLastUpdated } from "@/services/feedCache";
 
 export const FeedWidget: React.FC<FeedWidgetProps> = ({
   feedUrl,
