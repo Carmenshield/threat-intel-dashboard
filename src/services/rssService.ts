@@ -130,8 +130,8 @@ export const useFeed = (feedUrl: string, title: string, description?: string): R
     queryKey: ["rssFeed", feedUrl],
     queryFn: () => fetchRssFeed(feedUrl),
     staleTime: 5 * 60 * 1000,
-    retry: 3,
-    retryDelay: attempt => Math.min(attempt > 1 ? 2 ** attempt * 1000 : 1000, 30 * 1000),
+    retry: 1,
+    retryDelay: 2000,
     meta: {
       onError: () => {
         toast.error(`Failed to load ${title} feed`, {
