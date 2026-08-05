@@ -64,11 +64,14 @@ async function validateUrl(raw: string): Promise<{ ok: true; url: URL } | { ok: 
   return { ok: true, url: parsed }
 }
 
+const FETCH_TIMEOUT_MS = 12000
+
 async function fetchNoRedirect(url: string): Promise<Response> {
   let current = url
   for (let i = 0; i < 5; i++) {
     const res = await fetch(current, {
       redirect: 'manual',
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: {
         'Accept': 'application/rss+xml, application/xml, text/xml, */*',
         'User-Agent': 'ThreatIntelDashboard/1.0',
@@ -128,9 +131,14 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   } catch (error) {
-    return new Response(JSON.stringify({ error: 'Failed to fetch feed' }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    })
+    const name = (error as Error)?.name
+    const isTimeout = name === 'TimeoutError' || name === 'AbortError'
+    return new Response(
+      JSON.stringify({ error: isTimeout ? 'Upstream feed timed out' : 'Failed to fetch feed' }),
+      {
+        status: isTimeout ? 504 : 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      },
+    )
   }
 })
