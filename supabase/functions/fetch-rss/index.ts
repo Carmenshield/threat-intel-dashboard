@@ -64,11 +64,14 @@ async function validateUrl(raw: string): Promise<{ ok: true; url: URL } | { ok: 
   return { ok: true, url: parsed }
 }
 
+const FETCH_TIMEOUT_MS = 12000
+
 async function fetchNoRedirect(url: string): Promise<Response> {
   let current = url
   for (let i = 0; i < 5; i++) {
     const res = await fetch(current, {
       redirect: 'manual',
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       headers: {
         'Accept': 'application/rss+xml, application/xml, text/xml, */*',
         'User-Agent': 'ThreatIntelDashboard/1.0',
