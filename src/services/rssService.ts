@@ -128,33 +128,44 @@ export const useFeed = (feedUrl: string, title: string, description?: string): R
   if (!urlValidation.isValid) {
     console.warn(`Invalid feed URL: ${feedUrl}`, urlValidation.error);
   }
-  const { data, isLoading, isError, error, refetch } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["rssFeed", feedUrl],
-    queryFn: () => fetchRssFeed(feedUrl),
+    queryFn: async () => {
+      const items = await fetchRssFeed(feedUrl);
+      const fetchedAt = saveFeedCache(feedUrl, items);
+      return { items, fetchedAt };
+    },
     staleTime: 5 * 60 * 1000,
     retry: 1,
     retryDelay: 2000,
     meta: {
       onError: () => {
         toast.error(`Failed to load ${title} feed`, {
-          description: "Please try again later",
+          description: "Showing cached stories if available",
         });
       }
     },
   });
 
+  // When the live fetch fails, fall back to the last successful snapshot.
+  const cached = isError || isLoading ? readFeedCache(feedUrl) : null;
+  const usingCache = !data && !!cached && cached.items.length > 0;
+
   return {
-    items: data || [],
+    items: data?.items ?? (usingCache ? cached!.items : []),
     feedUrl,
     title,
     description,
-    loading: isLoading,
-    error: isError,
+    loading: isLoading && !usingCache,
+    error: isError && !usingCache,
+    lastUpdated: data?.fetchedAt ?? cached?.fetchedAt,
+    isStale: usingCache && isError,
     refetch: () => {
       refetch();
     }
   };
 };
+
 
 export const defaultFeeds = [
   {
