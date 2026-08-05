@@ -95,6 +95,26 @@ export const FeedWidget: React.FC<FeedWidgetProps> = ({
         </CardTitle>
       </CardHeader>
       <CardContent className="overflow-y-auto flex-1 px-3 py-2">
+        {feed.isStale && (
+          <div className="mb-2 flex items-center justify-between gap-2 rounded-md border border-yellow-500/30 bg-yellow-500/10 px-2 py-1.5">
+            <span className="flex items-center text-xs text-yellow-300">
+              <AlertCircle className="mr-1.5 h-3 w-3 shrink-0" />
+              Feed unreachable — showing cached stories, last updated {formatLastUpdated(feed.lastUpdated)}
+            </span>
+            <button
+              onClick={() => feed.refetch?.()}
+              className="shrink-0 rounded p-1 text-yellow-300 hover:bg-yellow-500/20"
+              title="Retry loading feed"
+            >
+              <RefreshCw className="h-3 w-3" />
+            </button>
+          </div>
+        )}
+        {!feed.isStale && !feed.loading && !feed.error && feed.lastUpdated && (
+          <div className="mb-2 text-xs text-gray-500">
+            Last updated {formatLastUpdated(feed.lastUpdated)}
+          </div>
+        )}
         {feed.loading ? (
           <SkeletonNews count={limit} />
         ) : feed.error ? (
