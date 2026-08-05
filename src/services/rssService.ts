@@ -3,6 +3,8 @@ import { RssFeed, RssItem } from "@/types";
 import { toast } from "@/components/ui/sonner";
 import { validateFeedUrl, sanitizeText, isUrlSafe } from "@/utils/security";
 import { supabase } from "@/integrations/supabase/client";
+import { saveFeedCache, readFeedCache } from "@/services/feedCache";
+
 
 // Fetch and parse RSS feed via server-side edge function
 export const fetchRssFeed = async (feedUrl: string): Promise<RssItem[]> => {
