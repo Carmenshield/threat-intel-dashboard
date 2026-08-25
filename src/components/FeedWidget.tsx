@@ -116,7 +116,7 @@ export const FeedWidget: React.FC<FeedWidgetProps> = ({
           <div className="mb-2 flex items-center justify-between gap-2 rounded-md border border-yellow-500/30 bg-yellow-500/10 px-2 py-1.5">
             <span className="flex items-center text-xs text-yellow-300">
               <AlertCircle className="mr-1.5 h-3 w-3 shrink-0" />
-              {feed.error ? "Feed unreachable" : "Refreshing feed"} — showing cached stories
+              {feed.fetchFailed ? "Feed unreachable" : "Refreshing feed"} — showing cached stories
             </span>
             <button
               onClick={() => feed.refetch?.()}

@@ -158,17 +158,17 @@ export const useFeed = (feedUrl: string, title: string, description?: string): R
   // Show the last successful snapshot while live data is loading or unavailable.
   const cached = cacheQuery.data;
   const usingCache = !data && !!cached && cached.items.length > 0;
-  const resolvingInitialData = isLoading && cacheQuery.isLoading;
 
   return {
     items: data?.items ?? (usingCache ? cached.items : []),
     feedUrl,
     title,
     description,
-    loading: resolvingInitialData,
+    loading: isLoading && !usingCache,
     error: isError && !cacheQuery.isLoading && !usingCache,
     lastUpdated: data?.fetchedAt ?? cached?.fetchedAt,
     isStale: usingCache,
+    fetchFailed: isError,
     refetch: () => {
       refetch();
     }

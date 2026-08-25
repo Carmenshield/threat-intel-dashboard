@@ -28,6 +28,8 @@ export interface RssFeed {
   lastUpdated?: number;
   /** True when items come from cache because the live fetch failed */
   isStale?: boolean;
+  /** True when the latest live fetch failed, even if cached items are available */
+  fetchFailed?: boolean;
 }
 
 export interface FeedWidgetProps {
