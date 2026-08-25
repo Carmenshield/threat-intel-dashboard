@@ -128,11 +128,19 @@ export const useFeed = (feedUrl: string, title: string, description?: string): R
   if (!urlValidation.isValid) {
     console.warn(`Invalid feed URL: ${feedUrl}`, urlValidation.error);
   }
+  const cacheQuery = useQuery({
+    queryKey: ["rssFeedSnapshot", feedUrl],
+    queryFn: () => readFeedCache(feedUrl),
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
+  });
+
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["rssFeed", feedUrl],
     queryFn: async () => {
       const items = await fetchRssFeed(feedUrl);
-      const fetchedAt = saveFeedCache(feedUrl, items);
+      const fetchedAt = await saveFeedCache(feedUrl, items);
       return { items, fetchedAt };
     },
     staleTime: 5 * 60 * 1000,
@@ -147,19 +155,20 @@ export const useFeed = (feedUrl: string, title: string, description?: string): R
     },
   });
 
-  // When the live fetch fails, fall back to the last successful snapshot.
-  const cached = isError || isLoading ? readFeedCache(feedUrl) : null;
+  // Show the last successful snapshot while live data is loading or unavailable.
+  const cached = cacheQuery.data;
   const usingCache = !data && !!cached && cached.items.length > 0;
 
   return {
-    items: data?.items ?? (usingCache ? cached!.items : []),
+    items: data?.items ?? (usingCache ? cached.items : []),
     feedUrl,
     title,
     description,
     loading: isLoading && !usingCache,
-    error: isError && !usingCache,
+    error: isError && !cacheQuery.isLoading && !usingCache,
     lastUpdated: data?.fetchedAt ?? cached?.fetchedAt,
-    isStale: usingCache && isError,
+    isStale: usingCache,
+    fetchFailed: isError,
     refetch: () => {
       refetch();
     }

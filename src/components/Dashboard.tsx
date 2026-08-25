@@ -264,7 +264,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
               onConfigChange={(config) => handleFeedConfigChange(index, config)}
               onDelete={feed.isUserAdded ? () => handleDeleteFeed(index) : undefined}
               onLoadingChange={(isLoading) => {
-                setFeedLoadingStates(prev => ({ ...prev, [index]: isLoading }));
+                setFeedLoadingStates(prev => {
+                  if (prev[index] === isLoading) return prev;
+                  return { ...prev, [index]: isLoading };
+                });
               }}
             />
           </div>
