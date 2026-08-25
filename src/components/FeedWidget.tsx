@@ -9,7 +9,7 @@ import { ExternalLink, AlertCircle, Settings, Trash, Shield, GripVertical, Refre
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import FeedConfigDialog from "@/components/FeedConfigDialog";
 import { createSafeLink, sanitizeText } from "@/utils/security";
-import { formatLastUpdated } from "@/services/feedCache";
+import { formatExactLastUpdated, formatLastUpdated } from "@/services/feedCache";
 
 export const FeedWidget: React.FC<FeedWidgetProps> = ({
   feedUrl,
@@ -22,11 +22,16 @@ export const FeedWidget: React.FC<FeedWidgetProps> = ({
 }) => {
   const [configOpen, setConfigOpen] = useState(false);
   const feed = useFeed(feedUrl, title, description);
+  const loadingChangeRef = React.useRef(onLoadingChange);
+
+  useEffect(() => {
+    loadingChangeRef.current = onLoadingChange;
+  }, [onLoadingChange]);
   
   // Notify parent of loading state changes
   useEffect(() => {
-    onLoadingChange?.(feed.loading);
-  }, [feed.loading, onLoadingChange]);
+    loadingChangeRef.current?.(feed.loading);
+  }, [feed.loading]);
   
   // Add fetched items to search index
   useEffect(() => {
@@ -96,11 +101,22 @@ export const FeedWidget: React.FC<FeedWidgetProps> = ({
         </CardTitle>
       </CardHeader>
       <CardContent className="overflow-y-auto flex-1 px-3 py-2">
+        {feed.lastUpdated && (
+          <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-gray-700 pb-2 text-xs">
+            <span className={feed.isStale ? "font-semibold text-yellow-300" : "font-semibold text-emerald-400"}>
+              {feed.isStale ? "STALE CACHE" : "LIVE"}
+            </span>
+            <span className="font-medium text-gray-300">
+              Last updated {formatExactLastUpdated(feed.lastUpdated)}
+            </span>
+            <span className="text-gray-500">({formatLastUpdated(feed.lastUpdated)})</span>
+          </div>
+        )}
         {feed.isStale && (
           <div className="mb-2 flex items-center justify-between gap-2 rounded-md border border-yellow-500/30 bg-yellow-500/10 px-2 py-1.5">
             <span className="flex items-center text-xs text-yellow-300">
               <AlertCircle className="mr-1.5 h-3 w-3 shrink-0" />
-              Feed unreachable — showing cached stories, last updated {formatLastUpdated(feed.lastUpdated)}
+              {feed.error ? "Feed unreachable" : "Refreshing feed"} — showing cached stories
             </span>
             <button
               onClick={() => feed.refetch?.()}
@@ -109,11 +125,6 @@ export const FeedWidget: React.FC<FeedWidgetProps> = ({
             >
               <RefreshCw className="h-3 w-3" />
             </button>
-          </div>
-        )}
-        {!feed.isStale && !feed.loading && !feed.error && feed.lastUpdated && (
-          <div className="mb-2 text-xs text-gray-500">
-            Last updated {formatLastUpdated(feed.lastUpdated)}
           </div>
         )}
         {feed.loading ? (
