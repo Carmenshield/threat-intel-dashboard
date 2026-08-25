@@ -26,7 +26,7 @@ export interface RssFeed {
   refetch?: () => void;
   /** Timestamp (ms) of the last successful fetch, if known */
   lastUpdated?: number;
-  /** True when items come from cache because the live fetch failed */
+  /** True when items come from a stored snapshot instead of the current live request */
   isStale?: boolean;
   /** True when the latest live fetch failed, even if cached items are available */
   fetchFailed?: boolean;

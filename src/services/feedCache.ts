@@ -24,7 +24,7 @@ let migrationPromise: Promise<void> | null = null;
 const openDatabase = (): Promise<IDBDatabase> => {
   if (databasePromise) return databasePromise;
 
-  databasePromise = new Promise((resolve, reject) => {
+  databasePromise = new Promise<IDBDatabase>((resolve, reject) => {
     if (typeof indexedDB === "undefined") {
       reject(new Error("IndexedDB is unavailable"));
       return;
