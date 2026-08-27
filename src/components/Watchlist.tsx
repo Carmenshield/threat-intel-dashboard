@@ -22,7 +22,13 @@ const Watchlist = React.forwardRef<{ updateCounts: () => void }, WatchlistProps>
   const [newKeyword, setNewKeyword] = useState("");
   const [watchlistWithCounts, setWatchlistWithCounts] = useState<WatchlistItem[]>([]);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
-  const [isMinimized, setIsMinimized] = useState(false);
+  const [isMinimized, setIsMinimized] = useState(
+    () => localStorage.getItem("watchlist-minimized") === "true"
+  );
+
+  useEffect(() => {
+    localStorage.setItem("watchlist-minimized", String(isMinimized));
+  }, [isMinimized]);
 
   // Load watchlist from localStorage on mount
   useEffect(() => {
@@ -83,7 +89,7 @@ const Watchlist = React.forwardRef<{ updateCounts: () => void }, WatchlistProps>
     toast.success(`Removed "${keyword}" from watchlist`);
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
       addKeyword();
     }
@@ -144,10 +150,11 @@ const Watchlist = React.forwardRef<{ updateCounts: () => void }, WatchlistProps>
                 <h4 className="font-medium text-white">Add Keyword to Watchlist</h4>
                 <div className="flex gap-2">
                   <Input
+                    data-testid="watchlist-keyword-input"
                     placeholder="Enter keyword to watch..."
                     value={newKeyword}
                     onChange={(e) => setNewKeyword(e.target.value)}
-                    onKeyPress={handleKeyPress}
+                    onKeyDown={handleKeyDown}
                     className="bg-cyber-background border-cyber-border text-white placeholder:text-gray-400"
                   />
                   <Button onClick={addKeyword} size="sm">

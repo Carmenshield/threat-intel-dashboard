@@ -114,16 +114,34 @@ export const CardView: React.FC<CardViewProps> = ({ feeds }) => {
   const handleItems = React.useCallback((url: string, items: RssItem[], loading: boolean) => {
     setStore(prev => {
       const prevEntry = prev[url];
-      if (prevEntry && prevEntry.loading === loading && prevEntry.items.length === items.length) return prev;
+      const sameItems =
+        prevEntry &&
+        prevEntry.items.length === items.length &&
+        prevEntry.items.every((it, i) => it.link === items[i].link && it.imageUrl === items[i].imageUrl);
+      if (prevEntry && prevEntry.loading === loading && sameItems) return prev;
       return { ...prev, [url]: { items, loading } };
     });
   }, []);
 
   const allItems = React.useMemo(() => {
+    const seen = new Set<string>();
+    const timeOf = (value?: string) => {
+      const t = new Date(value || 0).getTime();
+      return Number.isNaN(t) ? 0 : t;
+    };
     return Object.values(store)
       .flatMap(entry => entry.items)
-      .sort((a, b) => new Date(b.pubDate || 0).getTime() - new Date(a.pubDate || 0).getTime());
+      .filter(item => {
+        const identity = `${item.link}::${item.title}`;
+        if (seen.has(identity)) return false;
+        seen.add(identity);
+        return true;
+      })
+      .sort((a, b) => timeOf(b.pubDate) - timeOf(a.pubDate));
   }, [store]);
+
+  // Only wait for feeds that are still in the store or yet to report.
+  
 
   const isLoading = feeds.some(f => !store[f.url] || store[f.url].loading);
 
@@ -142,7 +160,7 @@ export const CardView: React.FC<CardViewProps> = ({ feeds }) => {
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
+        <div data-testid="card-view-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
           {allItems.map((item, idx) => (
             <NewsCard key={`${item.link}-${idx}`} item={item} />
           ))}
