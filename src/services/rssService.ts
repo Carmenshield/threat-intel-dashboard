@@ -18,11 +18,11 @@ export const fetchRssFeed = async (feedUrl: string): Promise<RssItem[]> => {
     throw new Error(`Edge function error: ${error.message}`);
   }
 
-  if (data.error) {
+  if (data?.error) {
     throw new Error(data.error);
   }
 
-  const xmlContent = data.content;
+  const xmlContent = data?.content;
   if (!xmlContent) {
     throw new Error("Empty response from edge function");
   }
@@ -118,8 +118,17 @@ export const fetchRssFeed = async (feedUrl: string): Promise<RssItem[]> => {
     };
   });
 
-  console.log(`Successfully fetched ${items.length} ${isAtom ? "Atom" : "RSS"} items from ${feedUrl}`);
-  return items;
+  // Feeds occasionally repeat entries; keep the first occurrence of each story.
+  const seen = new Set<string>();
+  const uniqueItems = items.filter(item => {
+    const identity = `${item.link}::${item.title}`;
+    if (seen.has(identity)) return false;
+    seen.add(identity);
+    return true;
+  });
+
+  console.log(`Successfully fetched ${uniqueItems.length} ${isAtom ? "Atom" : "RSS"} items from ${feedUrl}`);
+  return uniqueItems;
 };
 
 // React Query hook to fetch RSS feeds

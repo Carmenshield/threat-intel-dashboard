@@ -29,12 +29,14 @@ export const SearchBar: React.FC<SearchBarProps> = ({ className, searchQuery, on
   }, [searchQuery]);
 
   const handleSearch = (searchTerm?: string) => {
-    const term = searchTerm || query;
-    if (term.trim()) {
-      const searchResults = searchItems(term);
-      setResults(searchResults);
-      setIsOpen(true);
+    const term = (searchTerm ?? query).trim();
+    if (!term) {
+      setResults([]);
+      setIsOpen(false);
+      return;
     }
+    setResults(searchItems(term));
+    setIsOpen(true);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -47,6 +49,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({ className, searchQuery, on
     setQuery("");
     setResults([]);
     setIsOpen(false);
+    // Keep the parent in sync so re-selecting the same keyword searches again.
+    onSearchQueryChange?.("");
   };
 
   return (
