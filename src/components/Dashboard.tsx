@@ -11,6 +11,7 @@ import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import FeedConfigDialog from "@/components/FeedConfigDialog";
 import CardView from "@/components/CardView";
 import { Toggle } from "@/components/ui/toggle";
+import { useFeedConfigs, setFeeds as persistFeeds, normalizeFeedUrl, type FeedConfig } from "@/services/feedConfigStore";
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
@@ -18,19 +19,10 @@ interface DashboardProps {
   className?: string;
 }
 
-interface FeedConfig {
-  title: string;
-  url: string;
-  description?: string;
-  isUserAdded?: boolean;
-}
-
 export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
-  // Initialize feeds with default feeds + user feeds from localStorage
-  const [feeds, setFeeds] = useState<FeedConfig[]>(() => {
-    const userFeeds = JSON.parse(localStorage.getItem('dashboard-user-feeds') || '[]');
-    return [...defaultFeeds, ...userFeeds];
-  });
+  // Feeds are shared with the ticker tape through the feed config store.
+  const feeds = useFeedConfigs();
+  const setFeeds = persistFeeds;
   
   const [feedLoadingStates, setFeedLoadingStates] = useState<Record<number, boolean>>({});
   const [addFeedOpen, setAddFeedOpen] = useState(false);
@@ -76,11 +68,18 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
     };
   });
 
-  // Save user feeds to localStorage whenever feeds change
+  // Drop stale loading entries when feeds are removed so progress stays accurate
   useEffect(() => {
-    const userFeeds = feeds.filter(feed => feed.isUserAdded);
-    localStorage.setItem('dashboard-user-feeds', JSON.stringify(userFeeds));
-  }, [feeds]);
+    setFeedLoadingStates(prev => {
+      const pruned: Record<number, boolean> = {};
+      let changed = false;
+      Object.entries(prev).forEach(([key, value]) => {
+        if (Number(key) < feeds.length) pruned[Number(key)] = value;
+        else changed = true;
+      });
+      return changed ? pruned : prev;
+    });
+  }, [feeds.length]);
 
   // Save layouts to localStorage whenever layouts change
   useEffect(() => {
@@ -128,10 +127,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
 
   // Handle adding a new feed
   const handleAddFeed = (config: { feedUrl: string; title: string; description?: string }): boolean => {
-    const normalizedUrl = config.feedUrl.trim().toLowerCase().replace(/\/+$/, "");
-    const isDuplicate = feeds.some(
-      f => f.url.trim().toLowerCase().replace(/\/+$/, "") === normalizedUrl
-    );
+    const normalizedUrl = normalizeFeedUrl(config.feedUrl);
+    const isDuplicate = feeds.some(f => normalizeFeedUrl(f.url) === normalizedUrl);
     if (isDuplicate) {
       toast.error("This feed URL already exists");
       return false;
@@ -193,9 +190,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
     setLayouts(allLayouts);
   };
 
-  const loadedCount = Object.values(feedLoadingStates).filter(isLoading => !isLoading).length;
   const totalCount = feeds.length;
-  const isAnyLoading = Object.values(feedLoadingStates).some(isLoading => isLoading);
+  const loadedCount = feeds.filter((_, index) => feedLoadingStates[index] === false).length;
+  const isAnyLoading = loadedCount < totalCount;
 
   return (
     <div className={className}>
@@ -203,11 +200,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
         {isAnyLoading && (
           <div className="text-sm text-muted-foreground flex items-center gap-2">
             <div className="animate-pulse w-2 h-2 bg-cyber-highlight rounded-full"></div>
-            Loading feeds: {loadedCount}/{totalCount}
+            <span data-testid="feed-progress">Loading feeds: {loadedCount}/{totalCount}</span>
           </div>
         )}
         {!isAnyLoading && totalCount > 0 && (
-          <div className="text-sm text-muted-foreground">
+          <div className="text-sm text-muted-foreground" data-testid="feeds-loaded">
             All feeds loaded ({totalCount})
           </div>
         )}
