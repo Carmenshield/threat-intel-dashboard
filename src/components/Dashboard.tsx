@@ -2,7 +2,6 @@
 import React, { useState, useEffect } from "react";
 import { Responsive, WidthProvider } from "react-grid-layout";
 import FeedWidget from "@/components/FeedWidget";
-import { defaultFeeds } from "@/services/rssService";
 import "react-grid-layout/css/styles.css";
 import { toast } from "@/components/ui/sonner";
 import { Plus, LayoutGrid, Rows3 } from "lucide-react";
@@ -11,7 +10,7 @@ import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import FeedConfigDialog from "@/components/FeedConfigDialog";
 import CardView from "@/components/CardView";
 import { Toggle } from "@/components/ui/toggle";
-import { useFeedConfigs, setFeeds as persistFeeds, normalizeFeedUrl, type FeedConfig } from "@/services/feedConfigStore";
+import { useFeedConfigs, setFeeds as persistFeeds, normalizeFeedUrl } from "@/services/feedConfigStore";
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
 
