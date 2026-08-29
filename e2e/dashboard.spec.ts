@@ -178,7 +178,7 @@ test("card view renders a chronological grid and persists the choice", async ({ 
   await page.goto("/");
   await expect(page.getByTestId("feeds-loaded")).toBeVisible();
 
-  await page.getByRole("button", { name: /switch to card view/i }).click();
+  await page.getByRole("button", { name: /toggle card view/i }).click();
   const grid = page.getByTestId("card-view-grid");
   await expect(grid).toBeVisible();
   await expect(grid.locator("a[target=_blank]").first()).toBeVisible();
@@ -231,7 +231,7 @@ test("no console errors during a normal session", async ({ page }) => {
 
   await page.goto("/");
   await expect(page.getByTestId("feeds-loaded")).toBeVisible();
-  await page.getByRole("button", { name: /switch to card view/i }).click();
+  await page.getByRole("button", { name: /toggle card view/i }).click();
   await expect(page.getByTestId("card-view-grid")).toBeVisible();
 
   expect(errors.filter(e => !/favicon|gpteng/i.test(e))).toEqual([]);
