@@ -236,3 +236,31 @@ test("no console errors during a normal session", async ({ page }) => {
 
   expect(errors.filter(e => !/favicon|gpteng/i.test(e))).toEqual([]);
 });
+
+test("search and watchlist keep working in card view after a reload", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("feeds-loaded")).toBeVisible();
+
+  // Track a keyword, then switch to card view and reload so only CardView renders.
+  await page.getByRole("button", { name: /^Add$/ }).first().click();
+  await page.getByTestId("watchlist-keyword-input").fill("ransomware");
+  await page.getByTestId("watchlist-keyword-input").press("Enter");
+  await expect(page.getByRole("button", { name: "ransomware", exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: /toggle card view/i }).click();
+  await page.reload();
+  await expect(page.getByTestId("card-view-grid")).toBeVisible();
+  await expect(page.getByTestId("card-view-grid").getByRole("link").first()).toBeVisible();
+
+  // Watchlist counts are non-zero because card view feeds the shared search index.
+  const chip = page.getByRole("button", { name: "ransomware", exact: true });
+  await expect(chip).toBeVisible();
+  const badge = chip.locator("xpath=following-sibling::*[1]");
+  await expect(badge).not.toHaveText("0", { timeout: 15_000 });
+
+  // Searching returns results while still in card view.
+  await page.getByPlaceholder(/search all news sources/i).fill("ransomware");
+  await page.getByRole("button", { name: /^search$/i }).click();
+  await expect(page.getByText(/Results for "ransomware"/i)).toBeVisible();
+  await expect(page.getByText(/no results found/i)).toHaveCount(0);
+});
