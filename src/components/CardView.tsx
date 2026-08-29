@@ -5,6 +5,8 @@ import { Card } from "@/components/ui/card";
 import SkeletonNews from "@/components/SkeletonNews";
 import { createSafeLink } from "@/utils/security";
 import { useOgImage } from "@/services/ogImageService";
+import { addToSearchIndex } from "@/services/searchService";
+
 
 interface FeedConfig {
   title: string;
