@@ -55,7 +55,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({ className, searchQuery, on
 
   return (
     <div className={`relative ${className}`}>
-      <div className="flex gap-2">
+      {/* Keep the controls above the click-away overlay so the Search button stays clickable */}
+      <div className="relative z-40 flex gap-2">
         <div className="relative flex-1">
           <Input
             type="text"
