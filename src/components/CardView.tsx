@@ -22,10 +22,13 @@ const FeedLoader: React.FC<{
 }> = ({ feed, onItems }) => {
   const { items, loading } = useFeed(feed.url, feed.title, feed.description);
   React.useEffect(() => {
-    onItems(feed.url, items.map(i => ({ ...i, feedTitle: feed.title })), loading);
+    const tagged = items.map(i => ({ ...i, feedTitle: feed.title }));
+    if (tagged.length > 0) addToSearchIndex(tagged);
+    onItems(feed.url, tagged, loading);
   }, [items, loading, feed.url, feed.title, onItems]);
   return null;
 };
+
 
 const timeAgo = (dateString?: string) => {
   if (!dateString) return "";
