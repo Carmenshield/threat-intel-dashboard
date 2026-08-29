@@ -20,7 +20,7 @@ beforeEach(() => {
 
 describe("search index", () => {
   it("finds stories by title and snippet", () => {
-    addToSearchIndex([item(), item({ title: "Phishing wave", link: "https://example.com/2" })]);
+    addToSearchIndex([item(), item({ title: "Phishing wave", link: "https://example.com/2", contentSnippet: "credential theft" })]);
     expect(searchItems("ransomware")).toHaveLength(1);
     expect(searchItems("lockbit")).toHaveLength(1);
     expect(searchItems("phishing")[0].title).toBe("Phishing wave");
