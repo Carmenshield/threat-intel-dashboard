@@ -44,7 +44,6 @@ async function stubFeeds(page: Page) {
 
 test.beforeEach(async ({ page }) => {
   await stubFeeds(page);
-  await page.addInitScript(() => window.localStorage.clear());
 });
 
 test("loads every default feed widget with stories", async ({ page }) => {
@@ -124,10 +123,10 @@ test("watchlist keyword tracks matches and drives the search bar", async ({ page
 test("watchlist can be minimised and restored", async ({ page }) => {
   await page.goto("/");
   await page.locator("button:has(svg.lucide-minus)").first().click();
-  await expect(page.getByText("👀")).toBeVisible();
+  await expect(page.getByText("👀").first()).toBeVisible();
   await page.reload();
-  await expect(page.getByText("👀")).toBeVisible();
-  await page.getByText("👀").click();
+  await expect(page.getByText("👀").first()).toBeVisible();
+  await page.getByText("👀").first().click();
   await expect(page.getByRole("button", { name: /^Add$/ }).first()).toBeVisible();
 });
 
@@ -143,7 +142,7 @@ test("adding a feed places a new widget, blocks duplicates, and persists", async
   // Dialog closes on success and the widget appears.
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.locator(".grid-item")).toHaveCount(7);
-  await expect(page.getByText("Custom Intel")).toBeVisible();
+  await expect(page.getByText("Custom Intel").first()).toBeVisible();
 
   // Duplicate URLs are rejected and the dialog stays open.
   await page.getByRole("button", { name: /add new feed/i }).click();
@@ -156,7 +155,7 @@ test("adding a feed places a new widget, blocks duplicates, and persists", async
 
   // Survives a reload, then can be deleted.
   await page.reload();
-  await expect(page.getByText("Custom Intel")).toBeVisible();
+  await expect(page.getByText("Custom Intel").first()).toBeVisible();
   await expect(page.locator(".grid-item")).toHaveCount(7);
 
   await page.locator('.grid-item:has-text("Custom Intel") button[title="Delete feed"]').click();
@@ -172,14 +171,14 @@ test("editing a feed via the settings dialog closes and updates the title", asyn
   await page.getByRole("button", { name: /save changes/i }).click();
 
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByText("Renamed Feed")).toBeVisible();
+  await expect(page.getByText("Renamed Feed").first()).toBeVisible();
 });
 
 test("card view renders a chronological grid and persists the choice", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByTestId("feeds-loaded")).toBeVisible();
 
-  await page.getByRole("button", { name: /toggle card view/i }).click();
+  await page.getByRole("button", { name: /switch to card view/i }).click();
   const grid = page.getByTestId("card-view-grid");
   await expect(grid).toBeVisible();
   await expect(grid.locator("a[target=_blank]").first()).toBeVisible();
@@ -232,7 +231,7 @@ test("no console errors during a normal session", async ({ page }) => {
 
   await page.goto("/");
   await expect(page.getByTestId("feeds-loaded")).toBeVisible();
-  await page.getByRole("button", { name: /toggle card view/i }).click();
+  await page.getByRole("button", { name: /switch to card view/i }).click();
   await expect(page.getByTestId("card-view-grid")).toBeVisible();
 
   expect(errors.filter(e => !/favicon|gpteng/i.test(e))).toEqual([]);
