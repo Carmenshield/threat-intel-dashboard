@@ -140,7 +140,8 @@ async function fetchFromMirror(feedUrl: string): Promise<string | null> {
 ${items}
   </channel>
 </rss>`
-  } catch {
+  } catch (mirrorError) {
+    console.error('mirror fetch failed', (mirrorError as Error)?.name, (mirrorError as Error)?.message)
     return null
   }
 }
