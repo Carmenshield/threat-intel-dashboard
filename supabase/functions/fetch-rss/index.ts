@@ -162,20 +162,17 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Slow feeds sometimes stall on the first connection; retry once before giving up.
+    // One direct attempt; if the publisher stalls the connection, go straight to the mirror.
     let response: Response | null = null
     let directFailed = false
     try {
       response = await fetchNoRedirect(check.url.toString())
-    } catch (firstError) {
-      const name = (firstError as Error)?.name
-      if (name !== 'TimeoutError' && name !== 'AbortError') throw firstError
-      try {
-        response = await fetchNoRedirect(check.url.toString())
-      } catch {
-        directFailed = true
-      }
+    } catch (directError) {
+      const name = (directError as Error)?.name
+      if (name !== 'TimeoutError' && name !== 'AbortError') throw directError
+      directFailed = true
     }
+
 
     if (!directFailed && response && !response.ok) directFailed = true
 
