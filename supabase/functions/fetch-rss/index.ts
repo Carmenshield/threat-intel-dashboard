@@ -64,7 +64,7 @@ async function validateUrl(raw: string): Promise<{ ok: true; url: URL } | { ok: 
   return { ok: true, url: parsed }
 }
 
-const FETCH_TIMEOUT_MS = 12000
+const FETCH_TIMEOUT_MS = 20000
 
 async function fetchNoRedirect(url: string): Promise<Response> {
   let current = url
@@ -117,7 +117,15 @@ Deno.serve(async (req) => {
       })
     }
 
-    const response = await fetchNoRedirect(check.url.toString())
+    // Slow feeds sometimes stall on the first connection; retry once before giving up.
+    let response: Response
+    try {
+      response = await fetchNoRedirect(check.url.toString())
+    } catch (firstError) {
+      const name = (firstError as Error)?.name
+      if (name !== 'TimeoutError' && name !== 'AbortError') throw firstError
+      response = await fetchNoRedirect(check.url.toString())
+    }
 
     if (!response.ok) {
       return new Response(JSON.stringify({ error: `Upstream returned ${response.status}` }), {
