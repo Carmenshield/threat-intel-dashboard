@@ -64,7 +64,7 @@ async function validateUrl(raw: string): Promise<{ ok: true; url: URL } | { ok: 
   return { ok: true, url: parsed }
 }
 
-const FETCH_TIMEOUT_MS = 20000
+const FETCH_TIMEOUT_MS = 10000
 
 async function fetchNoRedirect(url: string): Promise<Response> {
   let current = url
@@ -94,6 +94,58 @@ async function fetchNoRedirect(url: string): Promise<Response> {
   throw new Error('Too many redirects')
 }
 
+const escapeXml = (value: string): string =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+
+// Public mirror that keeps a cached copy of feeds unreachable from datacenter IPs.
+async function fetchFromMirror(feedUrl: string): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl)}&count=50`,
+      { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) },
+    )
+    if (!res.ok) {
+      console.error('mirror non-ok', res.status)
+      return null
+    }
+    const data = await res.json()
+    if (data?.status !== 'ok' || !Array.isArray(data.items) || data.items.length === 0) {
+      console.error('mirror bad payload', JSON.stringify(data).slice(0, 300))
+      return null
+    }
+
+    const items = data.items
+      .map((item: Record<string, unknown>) => {
+        const desc = String(item.description ?? '').replace(/<[^>]*>/g, '').slice(0, 500)
+        return `    <item>
+      <title>${escapeXml(String(item.title ?? ''))}</title>
+      <link>${escapeXml(String(item.link ?? ''))}</link>
+      <pubDate>${escapeXml(String(item.pubDate ?? ''))}</pubDate>
+      <dc:creator>${escapeXml(String(item.author ?? ''))}</dc:creator>
+      <description>${escapeXml(desc)}</description>
+      ${item.thumbnail ? `<enclosure url="${escapeXml(String(item.thumbnail))}" type="image/jpeg" />` : ''}
+    </item>`
+      })
+      .join('\n')
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>${escapeXml(String(data.feed?.title ?? ''))}</title>
+    <link>${escapeXml(String(data.feed?.link ?? feedUrl))}</link>
+${items}
+  </channel>
+</rss>`
+  } catch (mirrorError) {
+    console.error('mirror fetch failed', (mirrorError as Error)?.name, (mirrorError as Error)?.message)
+    return null
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -117,24 +169,39 @@ Deno.serve(async (req) => {
       })
     }
 
-    // Slow feeds sometimes stall on the first connection; retry once before giving up.
-    let response: Response
+    // One direct attempt; if the publisher stalls the connection, go straight to the mirror.
+    let response: Response | null = null
+    let directFailed = false
     try {
       response = await fetchNoRedirect(check.url.toString())
-    } catch (firstError) {
-      const name = (firstError as Error)?.name
-      if (name !== 'TimeoutError' && name !== 'AbortError') throw firstError
-      response = await fetchNoRedirect(check.url.toString())
+    } catch (directError) {
+      const name = (directError as Error)?.name
+      if (name !== 'TimeoutError' && name !== 'AbortError') throw directError
+      directFailed = true
     }
 
-    if (!response.ok) {
-      return new Response(JSON.stringify({ error: `Upstream returned ${response.status}` }), {
-        status: 502,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+
+    if (!directFailed && response && !response.ok) directFailed = true
+
+    // Some publishers block requests from datacenter IPs (connection just hangs).
+    // Fall back to a public feed mirror and rebuild RSS XML from it.
+    if (directFailed) {
+      const mirrored = await fetchFromMirror(check.url.toString())
+      if (mirrored) {
+        return new Response(JSON.stringify({ content: mirrored, viaMirror: true }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+      return new Response(
+        JSON.stringify({ error: response ? `Upstream returned ${response.status}` : 'Upstream feed timed out' }),
+        {
+          status: response ? 502 : 504,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        },
+      )
     }
 
-    const content = await response.text()
+    const content = await response!.text()
 
     return new Response(JSON.stringify({ content }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
