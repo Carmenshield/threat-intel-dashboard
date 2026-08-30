@@ -94,6 +94,51 @@ async function fetchNoRedirect(url: string): Promise<Response> {
   throw new Error('Too many redirects')
 }
 
+const escapeXml = (value: string): string =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+
+// Public mirror that keeps a cached copy of feeds unreachable from datacenter IPs.
+async function fetchFromMirror(feedUrl: string): Promise<string | null> {
+  try {
+    const res = await fetch(
+      `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl)}&count=50`,
+      { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) },
+    )
+    if (!res.ok) return null
+    const data = await res.json()
+    if (data?.status !== 'ok' || !Array.isArray(data.items) || data.items.length === 0) return null
+
+    const items = data.items
+      .map((item: Record<string, unknown>) => {
+        const desc = String(item.description ?? '').replace(/<[^>]*>/g, '').slice(0, 500)
+        return `    <item>
+      <title>${escapeXml(String(item.title ?? ''))}</title>
+      <link>${escapeXml(String(item.link ?? ''))}</link>
+      <pubDate>${escapeXml(String(item.pubDate ?? ''))}</pubDate>
+      <dc:creator>${escapeXml(String(item.author ?? ''))}</dc:creator>
+      <description>${escapeXml(desc)}</description>
+      ${item.thumbnail ? `<enclosure url="${escapeXml(String(item.thumbnail))}" type="image/jpeg" />` : ''}
+    </item>`
+      })
+      .join('\n')
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>${escapeXml(String(data.feed?.title ?? ''))}</title>
+    <link>${escapeXml(String(data.feed?.link ?? feedUrl))}</link>
+${items}
+  </channel>
+</rss>`
+  } catch {
+    return null
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
