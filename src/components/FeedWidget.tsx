@@ -85,6 +85,7 @@ export const FeedWidget: React.FC<FeedWidgetProps> = ({
                 description={description}
                 onSave={onConfigChange}
                 onClose={() => setConfigOpen(false)}
+                onDelete={onDelete}
               />
             </Dialog>
             

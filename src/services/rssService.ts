@@ -153,6 +153,8 @@ export const useFeed = (feedUrl: string, title: string, description?: string): R
       return { items, fetchedAt };
     },
     staleTime: 5 * 60 * 1000,
+    refetchInterval: 15 * 60 * 1000,
+    refetchIntervalInBackground: true,
     retry: 1,
     retryDelay: 2000,
     meta: {

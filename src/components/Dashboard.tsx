@@ -10,6 +10,7 @@ import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import FeedConfigDialog from "@/components/FeedConfigDialog";
 import CardView from "@/components/CardView";
 import { Toggle } from "@/components/ui/toggle";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useFeedConfigs, setFeeds as persistFeeds, normalizeFeedUrl } from "@/services/feedConfigStore";
 
 const ResponsiveGridLayout = WidthProvider(Responsive);
@@ -208,15 +209,22 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
           </div>
         )}
         <div className="ml-auto flex items-center gap-2">
-        <Toggle
-          pressed={viewMode === "card"}
-          onPressedChange={pressed => setViewMode(pressed ? "card" : "feed")}
-          aria-label="Toggle card view"
-          title={viewMode === "card" ? "Switch to feed view" : "Switch to card view"}
-          className="border border-cyber-accent/30 data-[state=on]:bg-cyber-accent/30 data-[state=on]:text-cyber-highlight"
-        >
-          {viewMode === "card" ? <Rows3 className="w-4 h-4" /> : <LayoutGrid className="w-4 h-4" />}
-        </Toggle>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Toggle
+              pressed={viewMode === "card"}
+              onPressedChange={pressed => setViewMode(pressed ? "card" : "feed")}
+              aria-label="Toggle card view"
+              className="border border-cyber-accent/30 data-[state=on]:bg-cyber-accent/30 data-[state=on]:text-cyber-highlight"
+            >
+              {viewMode === "card" ? <Rows3 className="w-4 h-4" /> : <LayoutGrid className="w-4 h-4" />}
+            </Toggle>
+          </TooltipTrigger>
+          <TooltipContent>
+            {viewMode === "card" ? "Switch to feed view" : "Switch to card view"}
+          </TooltipContent>
+        </Tooltip>
+
         <Dialog open={addFeedOpen} onOpenChange={setAddFeedOpen}>
           <DialogTrigger asChild>
             <Button className="bg-cyber-highlight hover:bg-cyber-highlight/90">
@@ -258,7 +266,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
               description={feed.description} 
               limit={10}
               onConfigChange={(config) => handleFeedConfigChange(index, config)}
-              onDelete={feed.isUserAdded ? () => handleDeleteFeed(index) : undefined}
+              onDelete={() => handleDeleteFeed(index)}
               onLoadingChange={(isLoading) => {
                 setFeedLoadingStates(prev => {
                   if (prev[index] === isLoading) return prev;
