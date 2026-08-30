@@ -118,23 +118,41 @@ Deno.serve(async (req) => {
     }
 
     // Slow feeds sometimes stall on the first connection; retry once before giving up.
-    let response: Response
+    let response: Response | null = null
+    let directFailed = false
     try {
       response = await fetchNoRedirect(check.url.toString())
     } catch (firstError) {
       const name = (firstError as Error)?.name
       if (name !== 'TimeoutError' && name !== 'AbortError') throw firstError
-      response = await fetchNoRedirect(check.url.toString())
+      try {
+        response = await fetchNoRedirect(check.url.toString())
+      } catch {
+        directFailed = true
+      }
     }
 
-    if (!response.ok) {
-      return new Response(JSON.stringify({ error: `Upstream returned ${response.status}` }), {
-        status: 502,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      })
+    if (!directFailed && response && !response.ok) directFailed = true
+
+    // Some publishers block requests from datacenter IPs (connection just hangs).
+    // Fall back to a public feed mirror and rebuild RSS XML from it.
+    if (directFailed) {
+      const mirrored = await fetchFromMirror(check.url.toString())
+      if (mirrored) {
+        return new Response(JSON.stringify({ content: mirrored, viaMirror: true }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
+      return new Response(
+        JSON.stringify({ error: response ? `Upstream returned ${response.status}` : 'Upstream feed timed out' }),
+        {
+          status: response ? 502 : 504,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        },
+      )
     }
 
-    const content = await response.text()
+    const content = await response!.text()
 
     return new Response(JSON.stringify({ content }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
