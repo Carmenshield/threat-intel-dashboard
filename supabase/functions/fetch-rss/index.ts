@@ -64,7 +64,7 @@ async function validateUrl(raw: string): Promise<{ ok: true; url: URL } | { ok: 
   return { ok: true, url: parsed }
 }
 
-const FETCH_TIMEOUT_MS = 20000
+const FETCH_TIMEOUT_MS = 10000
 
 async function fetchNoRedirect(url: string): Promise<Response> {
   let current = url
