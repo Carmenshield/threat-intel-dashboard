@@ -108,9 +108,15 @@ async function fetchFromMirror(feedUrl: string): Promise<string | null> {
       `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl)}&count=50`,
       { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) },
     )
-    if (!res.ok) return null
+    if (!res.ok) {
+      console.error('mirror non-ok', res.status)
+      return null
+    }
     const data = await res.json()
-    if (data?.status !== 'ok' || !Array.isArray(data.items) || data.items.length === 0) return null
+    if (data?.status !== 'ok' || !Array.isArray(data.items) || data.items.length === 0) {
+      console.error('mirror bad payload', JSON.stringify(data).slice(0, 300))
+      return null
+    }
 
     const items = data.items
       .map((item: Record<string, unknown>) => {
