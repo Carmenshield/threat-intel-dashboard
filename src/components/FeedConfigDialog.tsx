@@ -6,6 +6,18 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/sonner";
 import { validateFeedUrl, sanitizeText } from "@/utils/security";
+import { Trash } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface FeedConfigProps {
   feedUrl: string;
@@ -13,6 +25,7 @@ interface FeedConfigProps {
   description?: string;
   onSave: (config: { feedUrl: string; title: string; description?: string }) => boolean | void;
   onClose?: () => void;
+  onDelete?: () => void;
 }
 
 const FeedConfigDialog: React.FC<FeedConfigProps> = ({
@@ -21,11 +34,13 @@ const FeedConfigDialog: React.FC<FeedConfigProps> = ({
   description,
   onSave,
   onClose,
+  onDelete,
 }) => {
   const [newFeedUrl, setNewFeedUrl] = useState(feedUrl);
   const [newTitle, setNewTitle] = useState(title);
   const [newDescription, setNewDescription] = useState(description || "");
-  
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
   const isNewFeed = feedUrl === "" && title === "";
 
   const handleSave = () => {
@@ -109,7 +124,41 @@ const FeedConfigDialog: React.FC<FeedConfigProps> = ({
         </div>
       </div>
       
-      <DialogFooter>
+      <DialogFooter className="sm:justify-between gap-2">
+        {!isNewFeed && onDelete ? (
+          <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+            <AlertDialogTrigger asChild>
+              <Button type="button" variant="destructive" className="gap-2">
+                <Trash className="h-4 w-4" /> Delete Feed
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent className="bg-cyber-card text-white border-cyber-accent/30">
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete this feed?</AlertDialogTitle>
+                <AlertDialogDescription className="text-gray-400">
+                  "{title}" will be removed from your dashboard. This can't be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel className="bg-cyber-background border-cyber-accent/30 text-white hover:bg-cyber-background/80">
+                  Cancel
+                </AlertDialogCancel>
+                <AlertDialogAction
+                  className="bg-red-600 text-white hover:bg-red-600/90"
+                  onClick={() => {
+                    setConfirmOpen(false);
+                    onDelete();
+                    onClose?.();
+                  }}
+                >
+                  Delete
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        ) : (
+          <span />
+        )}
         <Button type="button" onClick={handleSave} className="bg-cyber-highlight hover:bg-cyber-highlight/90">
           {isNewFeed ? "Add Feed" : "Save Changes"}
         </Button>
