@@ -16,6 +16,8 @@ interface FeedConfig {
 
 interface CardViewProps {
   feeds: FeedConfig[];
+  /** Reports how many feeds have finished loading, so the dashboard header can show progress. */
+  onProgress?: (loaded: number, total: number) => void;
 }
 
 const FeedLoader: React.FC<{
@@ -113,8 +115,9 @@ const NewsCard: React.FC<{ item: RssItem }> = ({ item }) => {
   );
 };
 
-export const CardView: React.FC<CardViewProps> = ({ feeds }) => {
+export const CardView: React.FC<CardViewProps> = ({ feeds, onProgress }) => {
   const [store, setStore] = React.useState<Record<string, { items: RssItem[]; loading: boolean }>>({});
+
 
   const handleItems = React.useCallback((url: string, items: RssItem[], loading: boolean) => {
     setStore(prev => {
@@ -145,10 +148,13 @@ export const CardView: React.FC<CardViewProps> = ({ feeds }) => {
       .sort((a, b) => timeOf(b.pubDate) - timeOf(a.pubDate));
   }, [store]);
 
-  // Only wait for feeds that are still in the store or yet to report.
-  
-
   const isLoading = feeds.some(f => !store[f.url] || store[f.url].loading);
+  const loadedCount = feeds.filter(f => store[f.url] && !store[f.url].loading).length;
+
+  React.useEffect(() => {
+    onProgress?.(loadedCount, feeds.length);
+  }, [loadedCount, feeds.length, onProgress]);
+
 
   return (
     <div>
