@@ -148,10 +148,13 @@ export const CardView: React.FC<CardViewProps> = ({ feeds, onProgress }) => {
       .sort((a, b) => timeOf(b.pubDate) - timeOf(a.pubDate));
   }, [store]);
 
-  // Only wait for feeds that are still in the store or yet to report.
-  
-
   const isLoading = feeds.some(f => !store[f.url] || store[f.url].loading);
+  const loadedCount = feeds.filter(f => store[f.url] && !store[f.url].loading).length;
+
+  React.useEffect(() => {
+    onProgress?.(loadedCount, feeds.length);
+  }, [loadedCount, feeds.length, onProgress]);
+
 
   return (
     <div>
