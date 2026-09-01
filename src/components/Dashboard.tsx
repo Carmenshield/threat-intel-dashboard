@@ -247,7 +247,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
       </div>
       
       {viewMode === "card" ? (
-        <CardView feeds={feeds.map(f => ({ title: f.title, url: f.url, description: f.description }))} />
+        <CardView
+          feeds={feeds.map(f => ({ title: f.title, url: f.url, description: f.description }))}
+          onProgress={handleCardProgress}
+        />
+      ) : (
       ) : (
       <ResponsiveGridLayout
         className="layout"
