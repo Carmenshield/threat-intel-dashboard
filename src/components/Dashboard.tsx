@@ -254,7 +254,6 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
           onProgress={handleCardProgress}
         />
       ) : (
-      ) : (
       <ResponsiveGridLayout
         className="layout"
         layouts={layouts}
