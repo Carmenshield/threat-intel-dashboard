@@ -101,7 +101,39 @@ const escapeXml = (value: string): string =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
 
-// Public mirror that keeps a cached copy of feeds unreachable from datacenter IPs.
+// Generic text proxies that fetch the raw feed from a residential/edge IP.
+const RAW_PROXIES = [
+  (u: string) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
+  (u: string) => `https://corsproxy.io/?url=${encodeURIComponent(u)}`,
+  (u: string) => `https://r.jina.ai/${u}`,
+]
+
+async function fetchViaRawProxy(feedUrl: string): Promise<string | null> {
+  for (const build of RAW_PROXIES) {
+    const proxied = build(feedUrl)
+    try {
+      const res = await fetch(proxied, {
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        headers: { 'Accept': 'application/rss+xml, application/xml, text/xml, */*' },
+      })
+      if (!res.ok) {
+        console.error('raw proxy non-ok', res.status, proxied.slice(0, 60))
+        continue
+      }
+      const text = await res.text()
+      if (text.includes('<rss') || text.includes('<feed') || text.includes('<rdf:RDF')) {
+        console.log('raw proxy ok', proxied.slice(0, 40))
+        return text
+      }
+      console.error('raw proxy payload not xml', proxied.slice(0, 60))
+    } catch (e) {
+      console.error('raw proxy failed', (e as Error)?.name, proxied.slice(0, 60))
+    }
+  }
+  return null
+}
+
+// Public JSON mirror that keeps a cached copy of feeds unreachable from datacenter IPs.
 async function fetchFromMirror(feedUrl: string): Promise<string | null> {
   try {
     const res = await fetch(
@@ -145,6 +177,7 @@ ${items}
     return null
   }
 }
+
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
