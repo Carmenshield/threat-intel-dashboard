@@ -16,6 +16,8 @@ interface FeedConfig {
 
 interface CardViewProps {
   feeds: FeedConfig[];
+  /** Reports how many feeds have finished loading, so the dashboard header can show progress. */
+  onProgress?: (loaded: number, total: number) => void;
 }
 
 const FeedLoader: React.FC<{
