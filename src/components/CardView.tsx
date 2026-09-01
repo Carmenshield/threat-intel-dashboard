@@ -115,8 +115,9 @@ const NewsCard: React.FC<{ item: RssItem }> = ({ item }) => {
   );
 };
 
-export const CardView: React.FC<CardViewProps> = ({ feeds }) => {
+export const CardView: React.FC<CardViewProps> = ({ feeds, onProgress }) => {
   const [store, setStore] = React.useState<Record<string, { items: RssItem[]; loading: boolean }>>({});
+
 
   const handleItems = React.useCallback((url: string, items: RssItem[], loading: boolean) => {
     setStore(prev => {
