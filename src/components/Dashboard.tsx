@@ -191,7 +191,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
   };
 
   const totalCount = feeds.length;
-  const loadedCount = feeds.filter((_, index) => feedLoadingStates[index] === false).length;
+  // Card view reports its own progress; feed view derives it from the widgets.
+  const loadedCount =
+    viewMode === "card"
+      ? cardLoadedCount
+      : feeds.filter((_, index) => feedLoadingStates[index] === false).length;
   const isAnyLoading = loadedCount < totalCount;
 
   return (
