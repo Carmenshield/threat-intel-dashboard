@@ -25,6 +25,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ className }) => {
   const setFeeds = persistFeeds;
   
   const [feedLoadingStates, setFeedLoadingStates] = useState<Record<number, boolean>>({});
+  const [cardLoadedCount, setCardLoadedCount] = useState(0);
+  const handleCardProgress = React.useCallback((loaded: number) => setCardLoadedCount(loaded), []);
   const [addFeedOpen, setAddFeedOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"feed" | "card">(
     () => (localStorage.getItem("dashboard-view-mode") as "feed" | "card") || "feed"
