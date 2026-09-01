@@ -1,7 +1,4 @@
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors'
 
 // Block private, loopback, link-local, and other reserved IP ranges to prevent SSRF
 function isBlockedIp(ip: string): boolean {
@@ -64,14 +61,18 @@ async function validateUrl(raw: string): Promise<{ ok: true; url: URL } | { ok: 
   return { ok: true, url: parsed }
 }
 
-const FETCH_TIMEOUT_MS = 10000
+// Keep the complete request comfortably below the edge runtime deadline. The
+// fallback providers run concurrently, so a dead provider cannot delay the
+// next one by another full timeout.
+const DIRECT_TIMEOUT_MS = 4500
+const FALLBACK_TIMEOUT_MS = 5500
 
 async function fetchNoRedirect(url: string): Promise<Response> {
   let current = url
   for (let i = 0; i < 5; i++) {
     const res = await fetch(current, {
       redirect: 'manual',
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      signal: AbortSignal.timeout(DIRECT_TIMEOUT_MS),
       headers: {
         'Accept': 'text/html,application/rss+xml,application/xml;q=0.9,*/*;q=0.8',
         'Accept-Language': 'en-US,en;q=0.9',
@@ -109,19 +110,19 @@ const RAW_PROXIES = [
 ]
 
 async function fetchViaRawProxy(feedUrl: string): Promise<string | null> {
-  for (const build of RAW_PROXIES) {
+  const attempts = RAW_PROXIES.map(async (build) => {
     const proxied = build(feedUrl)
     try {
       const res = await fetch(proxied, {
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        signal: AbortSignal.timeout(FALLBACK_TIMEOUT_MS),
         headers: { 'Accept': 'application/rss+xml, application/xml, text/xml, */*' },
       })
       if (!res.ok) {
         console.error('raw proxy non-ok', res.status, proxied.slice(0, 60))
-        continue
+        return null
       }
       const text = await res.text()
-      if (text.includes('<rss') || text.includes('<feed') || text.includes('<rdf:RDF')) {
+      if (/<(?:rss|feed|rdf:RDF)(?:\s|>)/i.test(text)) {
         console.log('raw proxy ok', proxied.slice(0, 40))
         return text
       }
@@ -129,8 +130,11 @@ async function fetchViaRawProxy(feedUrl: string): Promise<string | null> {
     } catch (e) {
       console.error('raw proxy failed', (e as Error)?.name, proxied.slice(0, 60))
     }
-  }
-  return null
+    return null
+  })
+
+  const results = await Promise.all(attempts)
+  return results.find((result): result is string => typeof result === 'string') ?? null
 }
 
 // Public JSON mirror that keeps a cached copy of feeds unreachable from datacenter IPs.
@@ -138,7 +142,7 @@ async function fetchFromMirror(feedUrl: string): Promise<string | null> {
   try {
     const res = await fetch(
       `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl)}&count=50`,
-      { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) },
+      { signal: AbortSignal.timeout(FALLBACK_TIMEOUT_MS) },
     )
     if (!res.ok) {
       console.error('mirror non-ok', res.status)
@@ -219,40 +223,56 @@ Deno.serve(async (req) => {
     // Some publishers block requests from datacenter IPs (connection hangs or 403s).
     // Try raw text proxies first (real XML), then a JSON mirror we rebuild XML from.
     if (directFailed) {
-      const raw = await fetchViaRawProxy(check.url.toString())
+      const [raw, mirrored] = await Promise.all([
+        fetchViaRawProxy(check.url.toString()),
+        fetchFromMirror(check.url.toString()),
+      ])
       if (raw) {
         return new Response(JSON.stringify({ content: raw, viaProxy: true }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         })
       }
-      const mirrored = await fetchFromMirror(check.url.toString())
       if (mirrored) {
         return new Response(JSON.stringify({ content: mirrored, viaMirror: true }), {
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         })
       }
-      return new Response(
-        JSON.stringify({ error: response ? `Upstream returned ${response.status}` : 'Upstream feed timed out' }),
-        {
-          status: response ? 502 : 504,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        },
-      )
+      // This is an upstream availability failure, not a function failure.
+      // A 200 response lets the client use its cached snapshot without the SDK
+      // converting the response into a generic Edge Function runtime error.
+      return new Response(JSON.stringify({
+        error: response ? `Upstream returned ${response.status}` : 'Upstream feed is temporarily unavailable',
+        upstreamUnavailable: true,
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
     }
 
 
-    const content = await response!.text()
+    if (!response) {
+      return new Response(JSON.stringify({
+        error: 'Upstream feed is temporarily unavailable',
+        upstreamUnavailable: true,
+      }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      })
+    }
+
+    const content = await response.text()
 
     return new Response(JSON.stringify({ content }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     })
   } catch (error) {
     const name = (error as Error)?.name
-    const isTimeout = name === 'TimeoutError' || name === 'AbortError'
     return new Response(
-      JSON.stringify({ error: isTimeout ? 'Upstream feed timed out' : 'Failed to fetch feed' }),
+      JSON.stringify({
+        error: name === 'TimeoutError' || name === 'AbortError'
+          ? 'Upstream feed is temporarily unavailable'
+          : 'Failed to fetch feed',
+        upstreamUnavailable: true,
+      }),
       {
-        status: isTimeout ? 504 : 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       },
     )
