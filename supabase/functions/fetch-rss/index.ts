@@ -202,7 +202,7 @@ Deno.serve(async (req) => {
       })
     }
 
-    // One direct attempt; if the publisher stalls the connection, go straight to the mirror.
+    // One direct attempt; if the publisher stalls the connection, fall back to proxies.
     let response: Response | null = null
     let directFailed = false
     try {
@@ -216,9 +216,15 @@ Deno.serve(async (req) => {
 
     if (!directFailed && response && !response.ok) directFailed = true
 
-    // Some publishers block requests from datacenter IPs (connection just hangs).
-    // Fall back to a public feed mirror and rebuild RSS XML from it.
+    // Some publishers block requests from datacenter IPs (connection hangs or 403s).
+    // Try raw text proxies first (real XML), then a JSON mirror we rebuild XML from.
     if (directFailed) {
+      const raw = await fetchViaRawProxy(check.url.toString())
+      if (raw) {
+        return new Response(JSON.stringify({ content: raw, viaProxy: true }), {
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        })
+      }
       const mirrored = await fetchFromMirror(check.url.toString())
       if (mirrored) {
         return new Response(JSON.stringify({ content: mirrored, viaMirror: true }), {
@@ -233,6 +239,7 @@ Deno.serve(async (req) => {
         },
       )
     }
+
 
     const content = await response!.text()
 
