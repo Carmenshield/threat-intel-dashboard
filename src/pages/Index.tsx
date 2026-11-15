@@ -4,6 +4,7 @@ import Dashboard from "@/components/Dashboard";
 import SearchBar from "@/components/SearchBar";
 import TickerTape from "@/components/TickerTape";
 import Watchlist from "@/components/Watchlist";
+import ThreatIntelPanels from "@/components/ThreatIntelPanels";
 
 const Index = () => {
   const [searchQuery, setSearchQuery] = React.useState<string>("");
@@ -48,6 +49,7 @@ const Index = () => {
         <TickerTape onLoadComplete={handleTickerTapeLoadComplete} />
         
         <main className="w-full py-6 px-4">
+          <ThreatIntelPanels />
           <Dashboard />
         </main>
         

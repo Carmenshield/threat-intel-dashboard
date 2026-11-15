@@ -112,6 +112,7 @@ export const fetchRssFeed = async (feedUrl: string): Promise<RssItem[]> => {
       pubDate,
       creator,
       contentSnippet,
+      content: sanitizeText(rawHtml),
       source,
       isLinkSafe,
       imageUrl: extractImage(node, rawHtml)

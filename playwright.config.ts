@@ -12,7 +12,7 @@ export default defineConfig({
     viewport: { width: 1280, height: 1800 },
     trace: "off",
     screenshot: "only-on-failure",
-    launchOptions: { executablePath: "/opt/ms-playwright/chromium-1194/chrome-linux/chrome" },
+    launchOptions: { executablePath: process.env.CHROMIUM_EXECUTABLE_PATH },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 });
